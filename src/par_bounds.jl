@@ -1,5 +1,6 @@
 for block in (:lvar, :uvar, :lcon, :ucon)
     nrow = block in (:lvar, :uvar) ? :get_nvar : :get_ncon
+    nrowname = block in (:lvar, :uvar) ? "nvar" : "ncon"
     nnz = Symbol("get_nnzj_", block, "_par")
     nnzname = "nnzj_$(block)_par"
     structure!, structure = Symbol(block, "_jac_par_structure!"), Symbol(block, "_jac_par_structure")
@@ -17,8 +18,10 @@ for block in (:lvar, :uvar, :lcon, :ucon)
         Return the structure of ``$($B)``, the `$($name)` bounds with respect to the parameters, in sparse coordinate format in place.
         Defaults to an empty structure when `$($nnzname) = 0`.
         """
-        function $structure!(nlp::AbstractParametricNLPModel, rows, cols)
+        function $structure!(nlp::AbstractExtNLPModel, rows::AbstractVector{T}, cols::AbstractVector{T}) where {T}
+            check_parametric(nlp)
             $nnz(nlp) == 0 || _not_implemented($structure!, nlp)
+            @lencheck $nnz(nlp) rows cols
             return rows, cols
         end
 
@@ -27,7 +30,8 @@ for block in (:lvar, :uvar, :lcon, :ucon)
 
         Return the structure of ``$($B)``, the `$($name)` bounds with respect to the parameters, in sparse coordinate format.
         """
-        function $structure(nlp::AbstractParametricNLPModel)
+        function $structure(nlp::AbstractExtNLPModel)
+            check_parametric(nlp)
             n = $nnz(nlp)
             rows = Vector{Int}(undef, n)
             cols = Vector{Int}(undef, n)
@@ -40,8 +44,10 @@ for block in (:lvar, :uvar, :lcon, :ucon)
         Evaluate ``$($B)``, the `$($name)` bounds with respect to the parameters, in sparse coordinate format, overwriting `V` (`$($nnzname) × nbatch`).
         Defaults to doing nothing when `$($nnzname) = 0`.
         """
-        function $coord!(nlp::AbstractParametricNLPModel, V)
+        function $coord!(nlp::AbstractExtNLPModel, V::AbstractMatrix)
+            check_parametric(nlp)
             $nnz(nlp) == 0 || _not_implemented($coord!, nlp)
+            @sizecheck $nnz(nlp) get_nbatch(nlp) V
             return V
         end
 
@@ -50,19 +56,21 @@ for block in (:lvar, :uvar, :lcon, :ucon)
 
         Evaluate ``$($B)``, the `$($name)` bounds with respect to the parameters, in sparse coordinate format, `$($nnzname) × nbatch`.
         """
-        function $coord(nlp::AbstractParametricNLPModel{T, M}) where {T, M}
-            V = M(undef, $nnz(nlp), get_nbatch(nlp))
-            return $coord!(nlp, V)
+        function $coord(nlp::AbstractExtNLPModel)
+            check_parametric(nlp)
+            return $coord!(nlp, _alloc(nlp, $nnz(nlp), get_nbatch(nlp)))
         end
 
         @doc """
             JV = $($jprod)(nlp, V)
 
         Evaluate ``($($B))v``, the Jacobian-vector product of the `$($name)` bounds with respect to the parameters, at the columns of `V`.
+        `V` is `npar × nbatch`, or `npar × d × nbatch` for `d` directions per instance.
         """
-        function $jprod(nlp::AbstractParametricNLPModel{T, M}, V::AbstractMatrix) where {T, M}
-            JV = M(undef, $nrow(nlp), get_nbatch(nlp))
-            return $jprod!(nlp, V, JV)
+        function $jprod(nlp::AbstractExtNLPModel, V::_Directions)
+            check_parametric(nlp)
+            _check_directions(nlp, V, get_npar(nlp))
+            return $jprod!(nlp, V, _alloc_product(nlp, V, $nrow(nlp)))
         end
 
         @doc """
@@ -71,22 +79,25 @@ for block in (:lvar, :uvar, :lcon, :ucon)
         Evaluate ``($($B))v``, the Jacobian-vector product of the `$($name)` bounds with respect to the parameters, at the columns of `V` in place.
         This function allocates.
         """
-        function $jprod!(nlp::AbstractParametricNLPModel, V::AbstractMatrix, JV::AbstractMatrix)
-            @sizecheck get_npar(nlp) get_nbatch(nlp) V
-            @sizecheck $nrow(nlp) get_nbatch(nlp) JV
+        function $jprod!(nlp::AbstractExtNLPModel, V::_Directions, JV::_Directions)
+            check_parametric(nlp)
+            _check_directions(nlp, V, get_npar(nlp))
+            _check_product(V, JV, $nrow(nlp), "JV")
             rows, cols = $structure(nlp)
             vals = $coord(nlp)
-            return _coo_prod!(rows, cols, vals, V, JV)
+            return _coo_prod!(coo_prod!, rows, cols, vals, V, JV)
         end
 
         @doc """
             JtV = $($jtprod)(nlp, V)
 
         Evaluate ``($($B))^Tv``, the transposed-Jacobian-vector product of the `$($name)` bounds with respect to the parameters, at the columns of `V`.
+        `V` is `$($nrowname) × nbatch`, or `$($nrowname) × d × nbatch` for `d` directions per instance.
         """
-        function $jtprod(nlp::AbstractParametricNLPModel{T, M}, V::AbstractMatrix) where {T, M}
-            JtV = M(undef, get_npar(nlp), get_nbatch(nlp))
-            return $jtprod!(nlp, V, JtV)
+        function $jtprod(nlp::AbstractExtNLPModel, V::_Directions)
+            check_parametric(nlp)
+            _check_directions(nlp, V, $nrow(nlp))
+            return $jtprod!(nlp, V, _alloc_product(nlp, V, get_npar(nlp)))
         end
 
         @doc """
@@ -95,12 +106,13 @@ for block in (:lvar, :uvar, :lcon, :ucon)
         Evaluate ``($($B))^Tv``, the transposed-Jacobian-vector product of the `$($name)` bounds with respect to the parameters, at the columns of `V` in place.
         This function allocates.
         """
-        function $jtprod!(nlp::AbstractParametricNLPModel, V::AbstractMatrix, JtV::AbstractMatrix)
-            @sizecheck $nrow(nlp) get_nbatch(nlp) V
-            @sizecheck get_npar(nlp) get_nbatch(nlp) JtV
+        function $jtprod!(nlp::AbstractExtNLPModel, V::_Directions, JtV::_Directions)
+            check_parametric(nlp)
+            _check_directions(nlp, V, $nrow(nlp))
+            _check_product(V, JtV, get_npar(nlp), "JtV")
             rows, cols = $structure(nlp)
             vals = $coord(nlp)
-            return _coo_prod!(cols, rows, vals, V, JtV)
+            return _coo_prod!(coo_prod!, cols, rows, vals, V, JtV)
         end
     end
 end

@@ -15,8 +15,8 @@ makedocs(
     clean = true,
     pages = [
         "Home" => "index.md",
-        "Batched models" => "batched.md",
-        "Parametric models" => "parametric.md",
+        "API" => "api.md",
+        "Par API" => "par_api.md",
         "Reference" => "reference.md",
     ],
 )

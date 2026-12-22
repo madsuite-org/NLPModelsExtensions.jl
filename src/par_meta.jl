@@ -1,4 +1,4 @@
-export ParametricNLPModelMeta, get_par_meta
+export ParametricNLPModelMeta, par_meta
 
 """
     ParametricNLPModelMeta(; kwargs...)
@@ -49,11 +49,11 @@ function ParametricNLPModelMeta(;
 end
 
 """
-    get_par_meta(nlp)
+    par_meta(nlp)
 
-Return the `ParametricNLPModelMeta` of `nlp`. Defaults to no parameters.
+Return the `par_meta` structure of `nlp`. Use this instead of `nlp.par_meta` to handle models that have internal models.
 """
-get_par_meta(nlp::AbstractParametricNLPModel) = ParametricNLPModelMeta()
+par_meta(nlp::AbstractExtNLPModel) = nlp.par_meta
 
 for field in fieldnames(ParametricNLPModelMeta)
     meth = Symbol("get_", field)
@@ -62,10 +62,10 @@ for field in fieldnames(ParametricNLPModelMeta)
             $($meth)(nlp)
             $($meth)(par_meta)
 
-        Return the value `$($(QuoteNode(field)))` from `par_meta` or `get_par_meta(nlp)`.
+        Return the value `$($(QuoteNode(field)))` from `par_meta(nlp)`.
         """
         $meth(par_meta::ParametricNLPModelMeta) = getproperty(par_meta, $(QuoteNode(field)))
-        $meth(nlp::AbstractParametricNLPModel) = $meth(get_par_meta(nlp))
+        $meth(nlp::AbstractExtNLPModel) = $meth(par_meta(nlp))
         export $meth
     end
 end
