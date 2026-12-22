@@ -34,9 +34,9 @@ end
 function ParametricNLPModelMeta(;
         npar = 0, nnzo_par = 0, nnzj_par = 0, nnzh_par = 0,
         nnzj_lvar_par = 0, nnzj_uvar_par = 0, nnzj_lcon_par = 0, nnzj_ucon_par = 0,
-        grad_par_available = true, jac_par_available = true, hess_par_available = true,
-        jprod_par_available = true, jtprod_par_available = true,
-        hprod_par_available = true, htprod_par_available = true,
+        grad_par_available = npar > 0, jac_par_available = npar > 0, hess_par_available = npar > 0,
+        jprod_par_available = npar > 0, jtprod_par_available = npar > 0,
+        hprod_par_available = npar > 0, htprod_par_available = npar > 0,
     )
     dims = (npar, nnzo_par, nnzj_par, nnzh_par, nnzj_lvar_par, nnzj_uvar_par, nnzj_lcon_par, nnzj_ucon_par)
     if any(<(0), dims)

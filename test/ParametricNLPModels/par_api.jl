@@ -138,6 +138,16 @@ end
     @test check_bound_pattern(nlp) === nothing
 end
 
+@testset "available defaults" begin
+    flags = filter(field -> endswith(string(field), "_available"), fieldnames(ParametricNLPModelMeta))
+    @test length(flags) == 7
+    for flag in flags
+        @test !getproperty(ParametricNLPModelMeta(), flag)
+        @test getproperty(ParametricNLPModelMeta(; npar = 2), flag)
+        @test !getproperty(ParametricNLPModelMeta(; npar = 2, flag => false), flag)
+    end
+end
+
 @testset "unavailable" begin
     par_meta = ParametricNLPModelMeta(; npar = 2, grad_par_available = false, jac_par_available = false, hess_par_available = false)
     nlp = DefaultModel(ExtNLPModelMeta(2, 3; ncon = 1), par_meta, Counters())
