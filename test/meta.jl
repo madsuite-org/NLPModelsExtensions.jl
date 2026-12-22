@@ -35,6 +35,40 @@
     @test_throws AssertionError ExtNLPModelMeta(3, 2; ncon = 1, lin_nnzj = 1, nln_nnzj = 2)
 end
 
+@testset "copy" begin
+    meta = ExtNLPModelMeta(3, 2; x0 = ones(2, 3), lvar = zeros(2, 3), ncon = 2, ucon = ones(2, 3), nnzj = 3, lin_nnzj = 1,
+        nnzh = 2, lin = [2], minimize = false, islp = true, name = "copy", hess_available = false)
+    for source in (meta, TestMeta(meta))
+        copied = ExtNLPModelMeta(source)
+        @test all(getproperty(copied, field) == getproperty(meta, field) for field in fieldnames(ExtNLPModelMeta))
+    end
+
+    modif = (; x0 = fill(2.0, 2, 3), lvar = fill(-Inf, 2, 3), nlvb = 1, name = "modified", minimize = true)
+    changed = ExtNLPModelMeta(meta; modif...)
+    @test all(getproperty(changed, field) == value for (field, value) in pairs(modif))
+    @test get_ifree(changed) == [1, 2] && isempty(get_ilow(changed))
+    @test all(getproperty(changed, field) == getproperty(meta, field)
+        for field in fieldnames(ExtNLPModelMeta) if !haskey(modif, field) && !(field in (:ifree, :ilow)))
+    @test get_name(meta) == "copy" && get_ilow(meta) == [1, 2]
+
+    @test_throws DimensionError ExtNLPModelMeta(meta; nbatch = 2)
+    @test_throws ArgumentError ExtNLPModelMeta(meta; lvar = [0.0 0.0 -Inf; 0.0 0.0 0.0])
+end
+
+@testset "AbstractExtNLPModelMeta" begin
+    inner = ExtNLPModelMeta(3, 2; lvar = zeros(2, 3), ncon = 1, lcon = zeros(1, 3), ucon = zeros(1, 3))
+    meta = TestMeta(inner)
+    @test ExtNLPModelMeta{Float64, Matrix{Float64}} <: AbstractExtNLPModelMeta{Float64, Matrix{Float64}}
+    @test !(AbstractExtNLPModelMeta <: AbstractNLPModelMeta)
+    @test get_nbatch(meta) == 3 && get_nvar(meta) == 2 && get_lvar(meta) == zeros(2, 3)
+    for query in (has_bounds, bound_constrained, unconstrained, linearly_constrained,
+            equality_constrained, inequality_constrained, has_equalities, has_inequalities)
+        @test query(meta) == query(inner)
+    end
+    @test check_bound_pattern(meta) === nothing
+    @test sprint(show, meta) == sprint(show, inner)
+end
+
 @testset "bound partitions" begin
     # rows: fix, low, upp, rng, free, inf, fix and low (L = U = Inf)
     lvar = [1.0 2.0; 0.0 3.0; -Inf -Inf; 0.0 -1.0; -Inf -Inf; 2.0 5.0; Inf Inf]

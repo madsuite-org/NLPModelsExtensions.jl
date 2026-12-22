@@ -3,7 +3,7 @@
 
 Extensions of the `NLPModels` API on one root, [`AbstractExtNLPModel`](@ref): a batch of `nbatch` NLPs
 with parameters θ (`npar × nbatch`), sharing one sparsity and bound pattern. An ordinary NLP is
-`nbatch = 1` and `npar = 0`, wrapped with [`ExtNLPModel`](@ref). `AbstractExtNLPModel` is not an `AbstractNLPModel`.
+`nbatch = 1` and `npar = 0`. `AbstractExtNLPModel` is not an `AbstractNLPModel`.
 """
 module NLPModelsExtensions
 
@@ -12,12 +12,6 @@ import NLPModels: obj, obj!, grad, grad!, cons, cons!, jac_coord, jac_coord!, ja
     hess_coord, hess_coord!, hess_structure, hess_structure!, jprod, jprod!, jtprod, jtprod!, hprod, hprod!, get_nbatch,
     has_bounds, bound_constrained, unconstrained, linearly_constrained, equality_constrained, inequality_constrained,
     has_equalities, has_inequalities
-
-const LAGRANGIAN_HESSIAN_PAR = raw"""
-```math
-∂²L/∂x∂θ(x,y) = σ ∂²f/∂x∂θ(x) + \sum_i yᵢ ∂²cᵢ/∂x∂θ(x),
-```
-with `σ` the objective weight of the instance"""
 
 export AbstractExtNLPModel
 
@@ -36,14 +30,14 @@ Concrete models store a [`ExtNLPModelMeta`](@ref) in `nlp.meta`, a [`ParametricN
 abstract type AbstractExtNLPModel{T, M <: AbstractMatrix{T}} end
 
 include("utils.jl")
-include("par_meta.jl")
 include("meta.jl")
 include("tools.jl")
 include("counters.jl")
 include("show.jl")
 include("api.jl")
-include("par_api.jl")
-include("par_bounds.jl")
-include("ext_nlp_model.jl")
+
+include("ParametricNLPModels/par_meta.jl")
+include("ParametricNLPModels/par_api.jl")
+include("ParametricNLPModels/par_bounds.jl")
 
 end

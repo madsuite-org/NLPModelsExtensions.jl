@@ -6,5 +6,4 @@ include("test_models.jl")
 
 include("meta.jl")
 include("api.jl")
-include("par_api.jl")
-include("ext_nlp_model.jl")
+include("ParametricNLPModels/par_api.jl")

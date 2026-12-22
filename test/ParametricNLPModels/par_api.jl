@@ -97,7 +97,6 @@ end
     Y = reshape([0.5], 1, 1)
 
     @test par_meta(nlp) == ParametricNLPModelMeta()
-    @test get_npar(ExtNLPModel(VectorModel())) == 0
     @test get_npar(nlp) == 0
     @test size(get_par(nlp)) == (0, 1)
     @test set_par!(nlp, zeros(0, 1)) === nlp
@@ -137,6 +136,21 @@ end
         @test lcon_jprod_par(nlp, E) ≈ dC
     end
     @test check_bound_pattern(nlp) === nothing
+end
+
+@testset "unavailable" begin
+    par_meta = ParametricNLPModelMeta(; npar = 2, grad_par_available = false, jac_par_available = false, hess_par_available = false)
+    nlp = DefaultModel(ExtNLPModelMeta(2, 3; ncon = 1), par_meta, Counters())
+    X, Y, σ, V = ones(3, 2), ones(1, 2), ones(2), ones(2, 2)
+    @test_throws "does not implement grad_par!" grad_par(nlp, X)
+    @test_throws "does not implement jac_par_structure!" jac_par_structure(nlp)
+    @test_throws "does not implement jac_par_coord!" jac_par_coord(nlp, X)
+    @test_throws "does not implement hess_par_structure!" hess_par_structure(nlp)
+    @test_throws "does not implement hess_par_coord!" hess_par_coord(nlp, X, Y, σ)
+    @test_throws "does not implement" jprod_par(nlp, X, V)
+    @test_throws "does not implement" jtprod_par(nlp, X, Y)
+    @test_throws "does not implement" hprod_par(nlp, X, Y, V, σ)
+    @test_throws "does not implement" htprod_par(nlp, X, Y, X, σ)
 end
 
 @testset "zero counts" begin

@@ -49,19 +49,8 @@ This follows `NLPModels`, where an `AbstractNLSModel` holds `nls_meta` next to `
 The `NLPModels` getters work on the model and on its meta, and they return matrices for the data.
 Getters are the API, so code that uses a model calls them instead of reading the fields.
 
-## Ordinary NLPs
-
-[`ExtNLPModel`](@ref) wraps an ordinary `AbstractNLPModel` as an `AbstractExtNLPModel` with
-`nbatch = 1`. Its data are one-column views of the data of the wrapped model, so writes reach the wrapped
-model. Evaluations are forwarded to the wrapped model, and the two share one `Counters`.
-
-```julia
-ext = ExtNLPModel(nlp)                                              # npar = 0
-ext = ExtNLPModel(nlp; par_meta = ParametricNLPModelMeta(; npar = 3))
-```
-
-The package that defines the type of `nlp` passes its `par_meta` and extends the [par API](@ref "Par API")
-on `ExtNLPModel{T, M, <:ModelType}`.
+`ExtNLPModelMeta(meta; x0 = X0)` copies a meta with the given fields changed. A package with its own meta
+subtypes [`AbstractExtNLPModelMeta`](@ref), and the getters and query functions apply to it.
 
 ## Example
 

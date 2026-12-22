@@ -10,7 +10,7 @@ Extension package for [NLPModels.jl](https://github.com/JuliaSmoothOptimizers/NL
 It defines one root type, `AbstractExtNLPModel{T, M}`, for a batch of `nbatch` NLPs with parameters θ.
 The instances share dimensions, sparsity patterns and the bound pattern. Data are matrices with one
 column per instance, and θ is an `npar × nbatch` matrix with `npar = 0` by default. An ordinary NLP is
-`nbatch = 1` and `npar = 0`, and `ExtNLPModel(nlp)` wraps an `AbstractNLPModel` as one.
+`nbatch = 1` and `npar = 0`.
 
 ```
 AbstractExtNLPModel{T, M}

@@ -4,6 +4,12 @@ export jprod_par, jprod_par!, jtprod_par, jtprod_par!
 export hess_par_structure!, hess_par_structure, hess_par_coord!, hess_par_coord
 export hprod_par, hprod_par!, htprod_par, htprod_par!
 
+const LAGRANGIAN_HESSIAN_PAR = raw"""
+```math
+∂²L/∂x∂θ(x,y) = σ ∂²f/∂x∂θ(x) + \sum_i yᵢ ∂²cᵢ/∂x∂θ(x),
+```
+with `σ` the objective weight of the instance"""
+
 """
     Θ = get_par(nlp)
 
@@ -35,7 +41,7 @@ Defaults to zero when `nnzo_par = 0`.
 """
 function grad_par!(nlp::AbstractExtNLPModel, X::AbstractMatrix, G::AbstractMatrix)
     check_parametric(nlp)
-    get_nnzo_par(nlp) == 0 || _not_implemented(grad_par!, nlp)
+    (get_grad_par_available(nlp) && get_nnzo_par(nlp) == 0) || _not_implemented(grad_par!, nlp)
     @sizecheck get_nvar(nlp) get_nbatch(nlp) X
     @sizecheck get_npar(nlp) get_nbatch(nlp) G
     return fill!(G, zero(eltype(G)))
@@ -60,7 +66,7 @@ Defaults to an empty structure when `nnzj_par = 0`.
 """
 function jac_par_structure!(nlp::AbstractExtNLPModel, rows::AbstractVector{T}, cols::AbstractVector{T}) where {T}
     check_parametric(nlp)
-    get_nnzj_par(nlp) == 0 || _not_implemented(jac_par_structure!, nlp)
+    (get_jac_par_available(nlp) && get_nnzj_par(nlp) == 0) || _not_implemented(jac_par_structure!, nlp)
     @lencheck get_nnzj_par(nlp) rows cols
     return rows, cols
 end
@@ -86,7 +92,7 @@ Defaults to doing nothing when `nnzj_par = 0`.
 """
 function jac_par_coord!(nlp::AbstractExtNLPModel, X::AbstractMatrix, V::AbstractMatrix)
     check_parametric(nlp)
-    get_nnzj_par(nlp) == 0 || _not_implemented(jac_par_coord!, nlp)
+    (get_jac_par_available(nlp) && get_nnzj_par(nlp) == 0) || _not_implemented(jac_par_coord!, nlp)
     @sizecheck get_nvar(nlp) get_nbatch(nlp) X
     @sizecheck get_nnzj_par(nlp) get_nbatch(nlp) V
     return V
@@ -211,7 +217,7 @@ Defaults to an empty structure when `nnzh_par = 0`.
 """
 function hess_par_structure!(nlp::AbstractExtNLPModel, rows::AbstractVector{T}, cols::AbstractVector{T}) where {T}
     check_parametric(nlp)
-    get_nnzh_par(nlp) == 0 || _not_implemented(hess_par_structure!, nlp)
+    (get_hess_par_available(nlp) && get_nnzh_par(nlp) == 0) || _not_implemented(hess_par_structure!, nlp)
     @lencheck get_nnzh_par(nlp) rows cols
     return rows, cols
 end
@@ -241,7 +247,7 @@ function hess_par_coord!(
         nlp::AbstractExtNLPModel, X::AbstractMatrix, Y::AbstractMatrix, σ::AbstractVector, V::AbstractMatrix,
     )
     check_parametric(nlp)
-    get_nnzh_par(nlp) == 0 || _not_implemented(hess_par_coord!, nlp)
+    (get_hess_par_available(nlp) && get_nnzh_par(nlp) == 0) || _not_implemented(hess_par_coord!, nlp)
     _check_hess_args(nlp, X, Y, σ)
     @sizecheck get_nnzh_par(nlp) get_nbatch(nlp) V
     return V

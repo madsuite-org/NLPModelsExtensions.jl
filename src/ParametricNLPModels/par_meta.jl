@@ -69,3 +69,17 @@ for field in fieldnames(ParametricNLPModelMeta)
         export $meth
     end
 end
+
+const ParametricErrorMessage = "Trying to evaluate derivatives with respect to the parameters, but the problem does not have any."
+
+function check_parametric(nlp)
+    if get_npar(nlp) == 0
+        throw(error(ParametricErrorMessage))
+    end
+end
+
+function Base.show(io::IO, par_meta::ParametricNLPModelMeta)
+    println(io, "  npar: ", par_meta.npar, "  nnzo_par: ", par_meta.nnzo_par, "  nnzj_par: ", par_meta.nnzj_par,
+        "  nnzh_par: ", par_meta.nnzh_par)
+    return println(io)
+end

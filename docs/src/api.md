@@ -32,6 +32,8 @@ evaluating, and a wrong size throws a `DimensionError`. Array arguments are type
 vector where a matrix is expected throws a `MethodError`.
 
 Allocating functions allocate with `similar(get_x0(nlp), ...)`, so results have the storage type of the model.
+Array arguments live on the same device as the model's arrays. This includes the vectors `σ` and `f`: `σ` is not a
+scalar as in `NLPModels`, so a GPU model takes a GPU vector, and [`obj`](@ref) returns one. The device is not checked.
 The allocating structure functions [`jac_structure`](@ref) and [`hess_structure`](@ref) return host `Vector{Int}`.
 
 ## Directions
@@ -81,6 +83,9 @@ and `hprod(nlp, X, Y, V, σ)`. A bound-constrained problem has `ncon = 0` and ev
 The query functions take the model or its meta, as in `NLPModels`:
 [`has_bounds`](@ref), [`bound_constrained`](@ref), [`unconstrained`](@ref), [`linearly_constrained`](@ref),
 [`equality_constrained`](@ref), [`inequality_constrained`](@ref), [`has_equalities`](@ref), [`has_inequalities`](@ref).
+
+A solver calls [`check_supported`](@ref) first, with the features it supports. It throws if the problem has another
+feature that changes the solution. No such feature exists yet, and θ is not one of them.
 
 ## Counters
 

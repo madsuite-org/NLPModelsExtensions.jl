@@ -58,11 +58,3 @@ function check_constrained(nlp)
         throw(error(UnconstrainedErrorMessage))
     end
 end
-
-const ParametricErrorMessage = "Trying to evaluate derivatives with respect to the parameters, but the problem does not have any."
-
-function check_parametric(nlp)
-    if get_npar(nlp) == 0
-        throw(error(ParametricErrorMessage))
-    end
-end

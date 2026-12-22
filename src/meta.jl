@@ -1,10 +1,18 @@
-export ExtNLPModelMeta, check_bound_pattern
+export AbstractExtNLPModelMeta, ExtNLPModelMeta, check_bound_pattern
+
+"""
+    AbstractExtNLPModelMeta{T, M <: AbstractMatrix{T}}
+
+Base type for metadata related to an [`AbstractExtNLPModel`](@ref).
+"""
+abstract type AbstractExtNLPModelMeta{T, M <: AbstractMatrix{T}} end
 
 """
     ExtNLPModelMeta(nbatch, nvar; kwargs...)
+    ExtNLPModelMeta(meta::AbstractExtNLPModelMeta; kwargs...)
 
 Metadata of a batch of `nbatch` NLPs with `nvar` variables each. Data are matrices with one
-column per instance.
+column per instance. The second form copies `meta` with the given fields changed.
 
 - `x0`, `lvar`, `uvar`: initial point and variable bounds, `nvar × nbatch`
 - `nlvb`, `nlvo`, `nlvc`: number of nonlinear variables in both the objective and the constraints, in the objective, in the constraints
@@ -29,7 +37,7 @@ Computed, shared by the batch:
 `get_nvar`, `get_x0` and the other `NLPModels` getters work on the meta and on the model.
 The bound pattern must be shared by the batch, see [`check_bound_pattern`](@ref).
 """
-struct ExtNLPModelMeta{T, M <: AbstractMatrix{T}}
+struct ExtNLPModelMeta{T, M <: AbstractMatrix{T}} <: AbstractExtNLPModelMeta{T, M}
     nbatch::Int
     nvar::Int
     x0::M
@@ -138,9 +146,52 @@ function ExtNLPModelMeta(
     )
 end
 
+function ExtNLPModelMeta(
+        meta::AbstractExtNLPModelMeta{T, M};
+        nbatch::Int = get_nbatch(meta),
+        nvar::Int = get_nvar(meta),
+        x0::M = get_x0(meta),
+        lvar::M = get_lvar(meta),
+        uvar::M = get_uvar(meta),
+        nlvb::Int = get_nlvb(meta),
+        nlvo::Int = get_nlvo(meta),
+        nlvc::Int = get_nlvc(meta),
+        ncon::Int = get_ncon(meta),
+        y0::M = get_y0(meta),
+        lcon::M = get_lcon(meta),
+        ucon::M = get_ucon(meta),
+        nnzo::Int = get_nnzo(meta),
+        nnzj::Int = get_nnzj(meta),
+        lin_nnzj::Int = get_lin_nnzj(meta),
+        nln_nnzj::Int = get_nln_nnzj(meta),
+        nnzh::Int = get_nnzh(meta),
+        lin::AbstractVector{<:Integer} = get_lin(meta),
+        minimize::Bool = get_minimize(meta),
+        islp::Bool = get_islp(meta),
+        name::String = get_name(meta),
+        variable_bounds_analysis::Bool = get_variable_bounds_analysis(meta),
+        constraint_bounds_analysis::Bool = get_constraint_bounds_analysis(meta),
+        sparse_jacobian::Bool = get_sparse_jacobian(meta),
+        sparse_hessian::Bool = get_sparse_hessian(meta),
+        grad_available::Bool = get_grad_available(meta),
+        jac_available::Bool = get_jac_available(meta),
+        hess_available::Bool = get_hess_available(meta),
+        jprod_available::Bool = get_jprod_available(meta),
+        jtprod_available::Bool = get_jtprod_available(meta),
+        hprod_available::Bool = get_hprod_available(meta),
+    ) where {T, M <: AbstractMatrix{T}}
+    return ExtNLPModelMeta(
+        nbatch, nvar;
+        x0, lvar, uvar, nlvb, nlvo, nlvc, ncon, y0, lcon, ucon, nnzo, nnzj, lin_nnzj, nln_nnzj, nnzh, lin,
+        minimize, islp, name, variable_bounds_analysis, constraint_bounds_analysis, sparse_jacobian,
+        sparse_hessian, grad_available, jac_available, hess_available, jprod_available, jtprod_available,
+        hprod_available,
+    )
+end
+
 for field in filter(!=(:nbatch), fieldnames(ExtNLPModelMeta))
     meth = Symbol("get_", field)
-    @eval NLPModels.$meth(meta::ExtNLPModelMeta) = getproperty(meta, $(QuoteNode(field)))
+    @eval NLPModels.$meth(meta::AbstractExtNLPModelMeta) = getproperty(meta, $(QuoteNode(field)))
     @eval NLPModels.$meth(nlp::AbstractExtNLPModel) = NLPModels.$meth(nlp.meta)
 end
 
@@ -150,7 +201,7 @@ end
 
 Return the number of instances in the batch, the number of columns of the data matrices.
 """
-get_nbatch(meta::ExtNLPModelMeta) = meta.nbatch
+get_nbatch(meta::AbstractExtNLPModelMeta) = meta.nbatch
 get_nbatch(nlp::AbstractExtNLPModel) = get_nbatch(nlp.meta)
 
 """
@@ -162,7 +213,7 @@ constraint is in the same bound partitions (`ifix`, `ilow`, `iupp`, `irng`, `ifr
 `jfix`, `jlow`, `jupp`, `jrng`, `jfree`, `jinf`, as in `NLPModelMeta`) in every instance, and in the
 partitions stored in the meta when they are computed.
 """
-function check_bound_pattern(nlp::Union{ExtNLPModelMeta, AbstractExtNLPModel})
+function check_bound_pattern(nlp::Union{AbstractExtNLPModelMeta, AbstractExtNLPModel})
     var_pattern = _bound_pattern(get_lvar(nlp), get_uvar(nlp))
     con_pattern = _bound_pattern(get_lcon(nlp), get_ucon(nlp))
     _check_bound_pattern(var_pattern, con_pattern)

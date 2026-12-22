@@ -82,6 +82,17 @@ end
     @test_throws MethodError jprod(nlp, X, [1.0, 2.0])
 end
 
+@testset "check_supported" begin
+    nlp = TestModel([2.0 4.0 1.0; 3.0 5.0 -1.0])
+    @test check_supported(nlp) === nothing
+    @test check_supported(nlp, :feature) === nothing
+
+    nlp = FeatureModel(ExtNLPModelMeta(3, 2), ParametricNLPModelMeta(), Counters())
+    @test_throws "Trying to solve a problem with feature" check_supported(nlp)
+    @test_throws ErrorException check_supported(nlp, :other)
+    @test check_supported(nlp, :other, :feature) === nothing
+end
+
 @testset "unconstrained" begin
     free = DefaultModel(ExtNLPModelMeta(3, 2), Counters())
     bounded = DefaultModel(ExtNLPModelMeta(3, 2; lvar = zeros(2, 3)), Counters())

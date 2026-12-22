@@ -81,6 +81,8 @@ Products take directions as in the [API](@ref), `n × nbatch` or `n × d × nbat
   zero, and [`grad_par`](@ref) returns zeros when `nnzo_par = 0`.
 - With `npar > 0`, a block whose count is nonzero must be implemented, as must `get_par` and `set_par!`.
   The default throws `"<type> does not implement <function>"`.
+- A model that does not implement ``∂f/∂θ``, ``∂c/∂θ`` or ``∂²L/∂x∂θ`` sets `grad_par_available`, `jac_par_available` or
+  `hess_par_available` to `false`. The default then throws the same error, also when the count is zero.
 
 ## Implementing the par API
 
@@ -101,9 +103,6 @@ A model implements, for each block with a nonzero count, the in-place structure 
 These are functions of `NLPModelsExtensions`, so a model extends `NLPModelsExtensions.get_par` and the others.
 The products follow from them, on the CPU. A model with its own kernels overrides `jprod_par!(nlp, X, V, JV)`,
 `jtprod_par!(nlp, X, V, JtV)`, `hprod_par!(nlp, X, Y, V, σ, HV)` and `htprod_par!(nlp, X, Y, V, σ, HtV)`.
-
-An [`ExtNLPModel`](@ref) has the par API of the wrapped model when the package that defines the wrapped
-model passes a `par_meta` and extends these methods on `ExtNLPModel{T, M, <:ModelType}`.
 
 ## `set_par!` and the bound pattern
 
