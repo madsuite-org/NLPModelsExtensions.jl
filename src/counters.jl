@@ -17,6 +17,11 @@ function NLPModels.decrement!(nlp::AbstractExtNLPModel, s::Symbol)
     return counters
 end
 
+"""
+    sum_counters(nlp)
+
+Sum all counters of problem `nlp` except the `_lin` and `_nln` counters.
+"""
 function NLPModels.sum_counters(nlp::AbstractExtNLPModel)
     counters = NLPModels.get_counters(nlp)
     return sum(getproperty(counters, c) for c in fieldnames(Counters) if !endswith(string(c), r"_lin|_nln"))

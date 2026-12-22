@@ -33,21 +33,21 @@ function NLPModels.jac_structure!(nlp::TestModel, rows::AbstractVector{T}, cols:
     copyto!(cols, [1, 2])
     return rows, cols
 end
-function NLPModels.jac_coord!(nlp::TestModel, X::AbstractMatrix, V::AbstractMatrix)
+function NLPModels.jac_coord!(nlp::TestModel, X::AbstractMatrix, vals::AbstractMatrix)
     increment!(nlp, :neval_jac)
-    V[1, :] .= nlp.Θ[2, :] .* X[2, :]
-    V[2, :] .= nlp.Θ[2, :] .* X[1, :]
-    return V
+    vals[1, :] .= nlp.Θ[2, :] .* X[2, :]
+    vals[2, :] .= nlp.Θ[2, :] .* X[1, :]
+    return vals
 end
 function NLPModels.hess_structure!(nlp::TestModel, rows::AbstractVector{T}, cols::AbstractVector{T}) where {T}
     copyto!(rows, [1, 2])
     copyto!(cols, [1, 1])
     return rows, cols
 end
-function NLPModels.hess_coord!(nlp::TestModel, X::AbstractMatrix, Y::AbstractMatrix, σ::AbstractVector, V::AbstractMatrix)
-    V[1, :] .= 2 .* σ .* nlp.Θ[1, :]
-    V[2, :] .= Y[1, :] .* nlp.Θ[2, :]
-    return V
+function NLPModels.hess_coord!(nlp::TestModel, X::AbstractMatrix, Y::AbstractMatrix, σ::AbstractVector, vals::AbstractMatrix)
+    vals[1, :] .= 2 .* σ .* nlp.Θ[1, :]
+    vals[2, :] .= Y[1, :] .* nlp.Θ[2, :]
+    return vals
 end
 
 NLPModelsExtensions.get_par(nlp::TestModel) = nlp.Θ
@@ -66,31 +66,31 @@ function NLPModelsExtensions.jac_par_structure!(nlp::TestModel, rows::AbstractVe
     rows[1], cols[1] = 1, 2
     return rows, cols
 end
-function NLPModelsExtensions.jac_par_coord!(nlp::TestModel, X::AbstractMatrix, V::AbstractMatrix)
-    V[1, :] .= X[1, :] .* X[2, :]
-    return V
+function NLPModelsExtensions.jac_par_coord!(nlp::TestModel, X::AbstractMatrix, vals::AbstractMatrix)
+    vals[1, :] .= X[1, :] .* X[2, :]
+    return vals
 end
 function NLPModelsExtensions.hess_par_structure!(nlp::TestModel, rows::AbstractVector{T}, cols::AbstractVector{T}) where {T}
     copyto!(rows, [1, 1, 2])
     copyto!(cols, [1, 2, 2])
     return rows, cols
 end
-function NLPModelsExtensions.hess_par_coord!(nlp::TestModel, X::AbstractMatrix, Y::AbstractMatrix, σ::AbstractVector, V::AbstractMatrix)
-    V[1, :] .= 2 .* σ .* X[1, :]
-    V[2, :] .= Y[1, :] .* X[2, :]
-    V[3, :] .= Y[1, :] .* X[1, :]
-    return V
+function NLPModelsExtensions.hess_par_coord!(nlp::TestModel, X::AbstractMatrix, Y::AbstractMatrix, σ::AbstractVector, vals::AbstractMatrix)
+    vals[1, :] .= 2 .* σ .* X[1, :]
+    vals[2, :] .= Y[1, :] .* X[2, :]
+    vals[3, :] .= Y[1, :] .* X[1, :]
+    return vals
 end
 function NLPModelsExtensions.lvar_jac_par_structure!(nlp::TestModel, rows::AbstractVector{T}, cols::AbstractVector{T}) where {T}
     rows[1], cols[1] = 1, 1
     return rows, cols
 end
-NLPModelsExtensions.lvar_jac_par_coord!(nlp::TestModel, V::AbstractMatrix) = fill!(V, -1)
+NLPModelsExtensions.lvar_jac_par_coord!(nlp::TestModel, vals::AbstractMatrix) = fill!(vals, -1)
 function NLPModelsExtensions.lcon_jac_par_structure!(nlp::TestModel, rows::AbstractVector{T}, cols::AbstractVector{T}) where {T}
     rows[1], cols[1] = 1, 2
     return rows, cols
 end
-NLPModelsExtensions.lcon_jac_par_coord!(nlp::TestModel, V::AbstractMatrix) = fill!(V, 1)
+NLPModelsExtensions.lcon_jac_par_coord!(nlp::TestModel, vals::AbstractMatrix) = fill!(vals, 1)
 
 # Dense references for one instance: ∂c/∂θ and ∂²L/∂x∂θ
 Jθ(x) = [0 x[1] * x[2]]

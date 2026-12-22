@@ -25,7 +25,7 @@ end
     set_par!(nlp, Θ)
 
 Set the parameters to the `npar × nbatch` matrix `Θ`. Defaults to doing nothing when `npar = 0`.
-The model keeps the bound pattern when `Θ` changes the bounds, see [`check_bound_pattern`](@ref).
+If `Θ` changes the bounds, the bound pattern must stay the same, see [`check_bound_pattern`](@ref).
 """
 function set_par!(nlp::AbstractExtNLPModel, Θ::AbstractMatrix)
     get_npar(nlp) == 0 || _not_implemented(set_par!, nlp)
@@ -36,7 +36,7 @@ end
 """
     G = grad_par!(nlp, X, G)
 
-Evaluate ``∂f/∂θ(x)``, the gradient of the objective function with respect to the parameters, at the columns of `X`, overwriting `G` (`npar × nbatch`).
+Evaluate the gradient of the objective function with respect to the parameters ``∂f/∂θ(x)`` at the columns of `X`, overwriting `G` (`npar × nbatch`).
 Defaults to zero when `nnzo_par = 0`.
 """
 function grad_par!(nlp::AbstractExtNLPModel, X::AbstractMatrix, G::AbstractMatrix)
@@ -50,7 +50,7 @@ end
 """
     G = grad_par(nlp, X)
 
-Evaluate ``∂f/∂θ(x)``, the gradient of the objective function with respect to the parameters, at the columns of `X`, `npar × nbatch`.
+Evaluate the gradient of the objective function with respect to the parameters ``∂f/∂θ(x)`` at the columns of `X`, `npar × nbatch`.
 """
 function grad_par(nlp::AbstractExtNLPModel, X::AbstractMatrix)
     check_parametric(nlp)
@@ -85,23 +85,23 @@ function jac_par_structure(nlp::AbstractExtNLPModel)
 end
 
 """
-    V = jac_par_coord!(nlp, X, V)
+    vals = jac_par_coord!(nlp, X, vals)
 
-Evaluate ``∂c/∂θ(x)``, the constraints Jacobian with respect to the parameters, at the columns of `X` in sparse coordinate format, overwriting `V` (`nnzj_par × nbatch`).
+Evaluate the constraints Jacobian with respect to the parameters ``∂c/∂θ(x)`` at the columns of `X` in sparse coordinate format, overwriting `vals` (`nnzj_par × nbatch`).
 Defaults to doing nothing when `nnzj_par = 0`.
 """
-function jac_par_coord!(nlp::AbstractExtNLPModel, X::AbstractMatrix, V::AbstractMatrix)
+function jac_par_coord!(nlp::AbstractExtNLPModel, X::AbstractMatrix, vals::AbstractMatrix)
     check_parametric(nlp)
     (get_jac_par_available(nlp) && get_nnzj_par(nlp) == 0) || _not_implemented(jac_par_coord!, nlp)
     @sizecheck get_nvar(nlp) get_nbatch(nlp) X
-    @sizecheck get_nnzj_par(nlp) get_nbatch(nlp) V
-    return V
+    @sizecheck get_nnzj_par(nlp) get_nbatch(nlp) vals
+    return vals
 end
 
 """
-    V = jac_par_coord(nlp, X)
+    vals = jac_par_coord(nlp, X)
 
-Evaluate ``∂c/∂θ(x)``, the constraints Jacobian with respect to the parameters, at the columns of `X` in sparse coordinate format, `nnzj_par × nbatch`.
+Evaluate the constraints Jacobian with respect to the parameters ``∂c/∂θ(x)`` at the columns of `X` in sparse coordinate format, `nnzj_par × nbatch`.
 """
 function jac_par_coord(nlp::AbstractExtNLPModel, X::AbstractMatrix)
     check_parametric(nlp)
@@ -112,7 +112,7 @@ end
 """
     JV = jprod_par(nlp, X, V)
 
-Evaluate ``∂c/∂θ(x)v``, the Jacobian-vector product with respect to the parameters, at the columns of `X` and `V`.
+Evaluate the Jacobian-vector product with respect to the parameters ``∂c/∂θ(x)v`` at the columns of `X` and `V`.
 `V` is `npar × nbatch`, or `npar × d × nbatch` for `d` directions per instance, and `JV` has `ncon` rows.
 """
 function jprod_par(nlp::AbstractExtNLPModel, X::AbstractMatrix, V::_Directions)
@@ -125,7 +125,7 @@ end
 """
     JV = jprod_par!(nlp, X, V, JV)
 
-Evaluate ``∂c/∂θ(x)v``, the Jacobian-vector product with respect to the parameters, at the columns of `X` and `V` in place.
+Evaluate the Jacobian-vector product with respect to the parameters ``∂c/∂θ(x)v`` at the columns of `X` and `V` in place.
 This function allocates.
 """
 function jprod_par!(nlp::AbstractExtNLPModel, X::AbstractMatrix, V::_Directions, JV::_Directions)
@@ -141,7 +141,7 @@ end
 """
     JV = jprod_par!(nlp, rows, cols, vals, V, JV)
 
-Evaluate ``∂c/∂θ(x)v``, the Jacobian-vector product with respect to the parameters, where the Jacobian of instance `k` is given by `(rows, cols, vals[:, k])` in triplet format.
+Evaluate the Jacobian-vector product with respect to the parameters ``∂c/∂θ(x)v``, where the Jacobian of instance `k` is given by `(rows, cols, vals[:, k])` in triplet format.
 """
 function jprod_par!(
         nlp::AbstractExtNLPModel,
@@ -162,7 +162,7 @@ end
 """
     JtV = jtprod_par(nlp, X, V)
 
-Evaluate ``∂c/∂θ(x)^Tv``, the transposed-Jacobian-vector product with respect to the parameters, at the columns of `X` and `V`.
+Evaluate the transposed-Jacobian-vector product with respect to the parameters ``∂c/∂θ(x)^Tv`` at the columns of `X` and `V`.
 `V` is `ncon × nbatch`, or `ncon × d × nbatch` for `d` directions per instance, and `JtV` has `npar` rows.
 """
 function jtprod_par(nlp::AbstractExtNLPModel, X::AbstractMatrix, V::_Directions)
@@ -175,7 +175,7 @@ end
 """
     JtV = jtprod_par!(nlp, X, V, JtV)
 
-Evaluate ``∂c/∂θ(x)^Tv``, the transposed-Jacobian-vector product with respect to the parameters, at the columns of `X` and `V` in place.
+Evaluate the transposed-Jacobian-vector product with respect to the parameters ``∂c/∂θ(x)^Tv`` at the columns of `X` and `V` in place.
 This function allocates.
 """
 function jtprod_par!(nlp::AbstractExtNLPModel, X::AbstractMatrix, V::_Directions, JtV::_Directions)
@@ -191,7 +191,7 @@ end
 """
     JtV = jtprod_par!(nlp, rows, cols, vals, V, JtV)
 
-Evaluate ``∂c/∂θ(x)^Tv``, the transposed-Jacobian-vector product with respect to the parameters, where the Jacobian of instance `k` is given by `(rows, cols, vals[:, k])` in triplet format.
+Evaluate the transposed-Jacobian-vector product with respect to the parameters ``∂c/∂θ(x)^Tv``, where the Jacobian of instance `k` is given by `(rows, cols, vals[:, k])` in triplet format.
 """
 function jtprod_par!(
         nlp::AbstractExtNLPModel,
@@ -236,29 +236,27 @@ function hess_par_structure(nlp::AbstractExtNLPModel)
 end
 
 """
-    V = hess_par_coord!(nlp, X, Y, σ, V)
+    vals = hess_par_coord!(nlp, X, Y, σ, vals)
 
-Evaluate the Lagrangian Hessian with respect to the variables and the parameters ``∂²L/∂x∂θ(x,y)`` at the columns of `(X, Y)` in sparse coordinate format,
-with the objective of instance `k` scaled by `σ[k]`, i.e.,
-$(LAGRANGIAN_HESSIAN_PAR), overwriting `V` (`nnzh_par × nbatch`).
+Evaluate the Lagrangian Hessian with respect to the variables and the parameters ``∂²L/∂x∂θ(x,y)`` at the columns of `(X, Y)` in sparse coordinate format, overwriting `vals` (`nnzh_par × nbatch`), where
+$(LAGRANGIAN_HESSIAN_PAR).
 Defaults to doing nothing when `nnzh_par = 0`.
 """
 function hess_par_coord!(
-        nlp::AbstractExtNLPModel, X::AbstractMatrix, Y::AbstractMatrix, σ::AbstractVector, V::AbstractMatrix,
+        nlp::AbstractExtNLPModel, X::AbstractMatrix, Y::AbstractMatrix, σ::AbstractVector, vals::AbstractMatrix,
     )
     check_parametric(nlp)
     (get_hess_par_available(nlp) && get_nnzh_par(nlp) == 0) || _not_implemented(hess_par_coord!, nlp)
     _check_hess_args(nlp, X, Y, σ)
-    @sizecheck get_nnzh_par(nlp) get_nbatch(nlp) V
-    return V
+    @sizecheck get_nnzh_par(nlp) get_nbatch(nlp) vals
+    return vals
 end
 
 """
-    V = hess_par_coord(nlp, X, Y, σ)
+    vals = hess_par_coord(nlp, X, Y, σ)
 
-Evaluate the Lagrangian Hessian with respect to the variables and the parameters ``∂²L/∂x∂θ(x,y)`` at the columns of `(X, Y)` in sparse coordinate format,
-with the objective of instance `k` scaled by `σ[k]`, i.e.,
-$(LAGRANGIAN_HESSIAN_PAR), `nnzh_par × nbatch`.
+Evaluate the Lagrangian Hessian with respect to the variables and the parameters ``∂²L/∂x∂θ(x,y)`` at the columns of `(X, Y)` in sparse coordinate format, `nnzh_par × nbatch`, where
+$(LAGRANGIAN_HESSIAN_PAR).
 """
 function hess_par_coord(nlp::AbstractExtNLPModel, X::AbstractMatrix, Y::AbstractMatrix, σ::AbstractVector)
     check_parametric(nlp)
@@ -269,8 +267,7 @@ end
 """
     HV = hprod_par(nlp, X, Y, V, σ)
 
-Evaluate the product of the Lagrangian Hessian with respect to the variables and the parameters ``∂²L/∂x∂θ(x,y)`` at the columns of `(X, Y)` with the columns of `V`,
-with the objective of instance `k` scaled by `σ[k]`, where the Lagrangian Hessian ``∂²L/∂x∂θ(x,y)`` is
+Evaluate the Hessian-vector product ``∂²L/∂x∂θ(x,y)v`` at the columns of `(X, Y)` and `V`, where
 $(LAGRANGIAN_HESSIAN_PAR).
 `V` is `npar × nbatch`, or `npar × d × nbatch` for `d` directions per instance, and `HV` has `nvar` rows.
 """
@@ -284,8 +281,7 @@ end
 """
     HV = hprod_par!(nlp, X, Y, V, σ, HV)
 
-Evaluate the product of the Lagrangian Hessian with respect to the variables and the parameters ``∂²L/∂x∂θ(x,y)`` at the columns of `(X, Y)` with the columns of `V` in place,
-with the objective of instance `k` scaled by `σ[k]`, where the Lagrangian Hessian ``∂²L/∂x∂θ(x,y)`` is
+Evaluate the Hessian-vector product ``∂²L/∂x∂θ(x,y)v`` at the columns of `(X, Y)` and `V` in place, where
 $(LAGRANGIAN_HESSIAN_PAR).
 This function allocates.
 """
@@ -304,7 +300,7 @@ end
 """
     HV = hprod_par!(nlp, rows, cols, vals, V, HV)
 
-Evaluate the product of the Lagrangian Hessian with respect to the variables and the parameters ``∂²L/∂x∂θ``, given for instance `k` by `(rows, cols, vals[:, k])` in triplet format, with the columns of `V` in place.
+Evaluate the Hessian-vector product ``∂²L/∂x∂θ(x,y)v``, where the Hessian of instance `k` is given by `(rows, cols, vals[:, k])` in triplet format.
 """
 function hprod_par!(
         nlp::AbstractExtNLPModel,
@@ -325,8 +321,7 @@ end
 """
     HtV = htprod_par(nlp, X, Y, V, σ)
 
-Evaluate the product of the transposed Lagrangian Hessian with respect to the variables and the parameters ``∂²L/∂x∂θ(x,y)^T`` at the columns of `(X, Y)` with the columns of `V`,
-with the objective of instance `k` scaled by `σ[k]`, where the Lagrangian Hessian ``∂²L/∂x∂θ(x,y)`` is
+Evaluate the transposed-Hessian-vector product ``∂²L/∂x∂θ(x,y)^Tv`` at the columns of `(X, Y)` and `V`, where
 $(LAGRANGIAN_HESSIAN_PAR).
 `V` is `nvar × nbatch`, or `nvar × d × nbatch` for `d` directions per instance, and `HtV` has `npar` rows.
 """
@@ -340,8 +335,7 @@ end
 """
     HtV = htprod_par!(nlp, X, Y, V, σ, HtV)
 
-Evaluate the product of the transposed Lagrangian Hessian with respect to the variables and the parameters ``∂²L/∂x∂θ(x,y)^T`` at the columns of `(X, Y)` with the columns of `V` in place,
-with the objective of instance `k` scaled by `σ[k]`, where the Lagrangian Hessian ``∂²L/∂x∂θ(x,y)`` is
+Evaluate the transposed-Hessian-vector product ``∂²L/∂x∂θ(x,y)^Tv`` at the columns of `(X, Y)` and `V` in place, where
 $(LAGRANGIAN_HESSIAN_PAR).
 This function allocates.
 """
@@ -360,7 +354,7 @@ end
 """
     HtV = htprod_par!(nlp, rows, cols, vals, V, HtV)
 
-Evaluate the product of the transposed Lagrangian Hessian with respect to the variables and the parameters ``∂²L/∂x∂θ^T``, given for instance `k` by `(rows, cols, vals[:, k])` in triplet format, with the columns of `V` in place.
+Evaluate the transposed-Hessian-vector product ``∂²L/∂x∂θ(x,y)^Tv``, where the Hessian of instance `k` is given by `(rows, cols, vals[:, k])` in triplet format.
 """
 function htprod_par!(
         nlp::AbstractExtNLPModel,
@@ -376,4 +370,123 @@ function htprod_par!(
     _check_directions(nlp, V, get_nvar(nlp))
     _check_product(V, HtV, get_npar(nlp), "HtV")
     return _coo_prod!(coo_prod!, cols, rows, vals, V, HtV)
+end
+
+for block in (:lvar, :uvar, :lcon, :ucon)
+    nrow = block in (:lvar, :uvar) ? :get_nvar : :get_ncon
+    nrowname = block in (:lvar, :uvar) ? "nvar" : "ncon"
+    nnz = Symbol("get_nnzj_", block, "_par")
+    nnzname = "nnzj_$(block)_par"
+    structure!, structure = Symbol(block, "_jac_par_structure!"), Symbol(block, "_jac_par_structure")
+    coord!, coord = Symbol(block, "_jac_par_coord!"), Symbol(block, "_jac_par_coord")
+    jprod!, jprod = Symbol(block, "_jprod_par!"), Symbol(block, "_jprod_par")
+    jtprod!, jtprod = Symbol(block, "_jtprod_par!"), Symbol(block, "_jtprod_par")
+    symbol = Dict(:lvar => "x^ℓ", :uvar => "x^u", :lcon => "c^ℓ", :ucon => "c^u")[block]
+    name, B = string(block), "∂$symbol/∂θ"
+    @eval begin
+        export $structure!, $structure, $coord!, $coord, $jprod!, $jprod, $jtprod!, $jtprod
+
+        @doc """
+            $($structure!)(nlp, rows, cols)
+
+        Return the structure of the Jacobian of the `$($name)` bounds with respect to the parameters ``$($B)`` in sparse coordinate format in place.
+        Defaults to an empty structure when `$($nnzname) = 0`.
+        """
+        function $structure!(nlp::AbstractExtNLPModel, rows::AbstractVector{T}, cols::AbstractVector{T}) where {T}
+            check_parametric(nlp)
+            $nnz(nlp) == 0 || _not_implemented($structure!, nlp)
+            @lencheck $nnz(nlp) rows cols
+            return rows, cols
+        end
+
+        @doc """
+            (rows,cols) = $($structure)(nlp)
+
+        Return the structure of the Jacobian of the `$($name)` bounds with respect to the parameters ``$($B)`` in sparse coordinate format.
+        """
+        function $structure(nlp::AbstractExtNLPModel)
+            check_parametric(nlp)
+            n = $nnz(nlp)
+            rows = Vector{Int}(undef, n)
+            cols = Vector{Int}(undef, n)
+            return $structure!(nlp, rows, cols)
+        end
+
+        @doc """
+            vals = $($coord!)(nlp, vals)
+
+        Evaluate the Jacobian of the `$($name)` bounds with respect to the parameters ``$($B)`` in sparse coordinate format, overwriting `vals` (`$($nnzname) × nbatch`).
+        Defaults to doing nothing when `$($nnzname) = 0`.
+        """
+        function $coord!(nlp::AbstractExtNLPModel, vals::AbstractMatrix)
+            check_parametric(nlp)
+            $nnz(nlp) == 0 || _not_implemented($coord!, nlp)
+            @sizecheck $nnz(nlp) get_nbatch(nlp) vals
+            return vals
+        end
+
+        @doc """
+            vals = $($coord)(nlp)
+
+        Evaluate the Jacobian of the `$($name)` bounds with respect to the parameters ``$($B)`` in sparse coordinate format, `$($nnzname) × nbatch`.
+        """
+        function $coord(nlp::AbstractExtNLPModel)
+            check_parametric(nlp)
+            return $coord!(nlp, _alloc(nlp, $nnz(nlp), get_nbatch(nlp)))
+        end
+
+        @doc """
+            JV = $($jprod)(nlp, V)
+
+        Evaluate the Jacobian-vector product of the `$($name)` bounds with respect to the parameters ``($($B))v`` at the columns of `V`.
+        `V` is `npar × nbatch`, or `npar × d × nbatch` for `d` directions per instance.
+        """
+        function $jprod(nlp::AbstractExtNLPModel, V::_Directions)
+            check_parametric(nlp)
+            _check_directions(nlp, V, get_npar(nlp))
+            return $jprod!(nlp, V, _alloc_product(nlp, V, $nrow(nlp)))
+        end
+
+        @doc """
+            JV = $($jprod!)(nlp, V, JV)
+
+        Evaluate the Jacobian-vector product of the `$($name)` bounds with respect to the parameters ``($($B))v`` at the columns of `V` in place.
+        This function allocates.
+        """
+        function $jprod!(nlp::AbstractExtNLPModel, V::_Directions, JV::_Directions)
+            check_parametric(nlp)
+            _check_directions(nlp, V, get_npar(nlp))
+            _check_product(V, JV, $nrow(nlp), "JV")
+            rows, cols = $structure(nlp)
+            vals = $coord(nlp)
+            return _coo_prod!(coo_prod!, rows, cols, vals, V, JV)
+        end
+
+        @doc """
+            JtV = $($jtprod)(nlp, V)
+
+        Evaluate the transposed-Jacobian-vector product of the `$($name)` bounds with respect to the parameters ``($($B))^Tv`` at the columns of `V`.
+        `V` is `$($nrowname) × nbatch`, or `$($nrowname) × d × nbatch` for `d` directions per instance.
+        """
+        function $jtprod(nlp::AbstractExtNLPModel, V::_Directions)
+            check_parametric(nlp)
+            _check_directions(nlp, V, $nrow(nlp))
+            return $jtprod!(nlp, V, _alloc_product(nlp, V, get_npar(nlp)))
+        end
+
+        @doc """
+            JtV = $($jtprod!)(nlp, V, JtV)
+
+        Evaluate the transposed-Jacobian-vector product of the `$($name)` bounds with respect to the parameters ``($($B))^Tv`` at the columns of `V` in place.
+        This function allocates.
+        """
+        function $jtprod!(nlp::AbstractExtNLPModel, V::_Directions, JtV::_Directions)
+            check_parametric(nlp)
+            _check_directions(nlp, V, $nrow(nlp))
+            _check_product(V, JtV, get_npar(nlp), "JtV")
+            rows, cols = $structure(nlp)
+            vals = $coord(nlp)
+            return _coo_prod!(coo_prod!, cols, rows, vals, V, JtV)
+        end
+    end
 end

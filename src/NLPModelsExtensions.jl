@@ -18,14 +18,11 @@ export AbstractExtNLPModel
 """
     AbstractExtNLPModel{T, M <: AbstractMatrix{T}}
 
-A batch of `nbatch` NLPs that share dimensions, the sparsity patterns of the Jacobian and the
-Hessian of the Lagrangian, and the bound pattern. Only the numerical data and the bound values differ. Data are matrices of
-type `M` with one column per instance, and `get_nvar`, `get_ncon`, `get_nnzj` and `get_nnzh`
-are per instance. Each instance has parameters θ, a column of the `npar × nbatch` matrix [`get_par`](@ref).
-An ordinary NLP is `nbatch = 1` and `npar = 0`. It is not an `AbstractNLPModel`.
+Base type for a batch of `nbatch` NLPs with parameters θ. An ordinary NLP is `nbatch = 1` and `npar = 0`.
 
-Concrete models store a [`ExtNLPModelMeta`](@ref) in `nlp.meta`, a [`ParametricNLPModelMeta`](@ref) in
-`nlp.par_meta` and a `Counters` in `nlp.counters`, as `NLPModels` does with `nls_meta`.
+The instances share the dimensions, sparsity patterns and bound pattern.
+Data are matrices of type `M` with one column per instance.
+Concrete models have the fields `meta` ([`ExtNLPModelMeta`](@ref)), `par_meta` ([`ParametricNLPModelMeta`](@ref)) and `counters`.
 """
 abstract type AbstractExtNLPModel{T, M <: AbstractMatrix{T}} end
 
@@ -38,6 +35,5 @@ include("api.jl")
 
 include("ParametricNLPModels/par_meta.jl")
 include("ParametricNLPModels/par_api.jl")
-include("ParametricNLPModels/par_bounds.jl")
 
 end

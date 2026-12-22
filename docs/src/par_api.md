@@ -94,11 +94,11 @@ A model implements, for each block with a nonzero count, the in-place structure 
 | `set_par!(nlp, Θ)` | `Θ`: `npar × nbatch` |
 | `grad_par!(nlp, X, G)` | `G`: `npar × nbatch` |
 | `jac_par_structure!(nlp, rows, cols)` | length `nnzj_par` |
-| `jac_par_coord!(nlp, X, V)` | `V`: `nnzj_par × nbatch` |
+| `jac_par_coord!(nlp, X, vals)` | `vals`: `nnzj_par × nbatch` |
 | `hess_par_structure!(nlp, rows, cols)` | length `nnzh_par` |
-| `hess_par_coord!(nlp, X, Y, σ, V)` | `V`: `nnzh_par × nbatch` |
+| `hess_par_coord!(nlp, X, Y, σ, vals)` | `vals`: `nnzh_par × nbatch` |
 | `lvar_jac_par_structure!(nlp, rows, cols)` and the other bounds | length `nnzj_lvar_par` |
-| `lvar_jac_par_coord!(nlp, V)` and the other bounds | `V`: `nnzj_lvar_par × nbatch` |
+| `lvar_jac_par_coord!(nlp, vals)` and the other bounds | `vals`: `nnzj_lvar_par × nbatch` |
 
 These are functions of `NLPModelsExtensions`, so a model extends `NLPModelsExtensions.get_par` and the others.
 The products follow from them, on the CPU. A model with its own kernels overrides `jprod_par!(nlp, X, V, JV)`,
@@ -134,16 +134,16 @@ function NLPModelsExtensions.hess_par_structure!(nlp::ExampleModel, rows::Abstra
     return rows, cols
 end
 function NLPModelsExtensions.hess_par_coord!(
-        nlp::ExampleModel, X::AbstractMatrix, Y::AbstractMatrix, σ::AbstractVector, V::AbstractMatrix,
+        nlp::ExampleModel, X::AbstractMatrix, Y::AbstractMatrix, σ::AbstractVector, vals::AbstractMatrix,
     )
-    V[1, :] .= -2 .* σ
-    return V
+    vals[1, :] .= -2 .* σ
+    return vals
 end
 function NLPModelsExtensions.lcon_jac_par_structure!(nlp::ExampleModel, rows::AbstractVector{T}, cols::AbstractVector{T}) where {T}
     rows[1], cols[1] = 1, 2
     return rows, cols
 end
-NLPModelsExtensions.lcon_jac_par_coord!(nlp::ExampleModel, V::AbstractMatrix) = fill!(V, 1)
+NLPModelsExtensions.lcon_jac_par_coord!(nlp::ExampleModel, vals::AbstractMatrix) = fill!(vals, 1)
 
 nlp = ExampleModel([1.0 2.0 3.0; 0.5 1.0 1.5])
 X = zeros(2, 3)

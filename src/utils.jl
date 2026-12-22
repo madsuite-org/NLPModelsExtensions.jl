@@ -40,7 +40,7 @@ _alloc(nlp, dims::Int...) = similar(get_x0(nlp), dims...)
 _as_directions(A::AbstractMatrix) = reshape(A, size(A, 1), 1, size(A, 2))
 _as_directions(A::AbstractArray{<:Any, 3}) = A
 
-# Batched sparse coordinate product: column `k` of `AV` is `A(vals[:, k]) * V[:, k]`.
+# Batched sparse coordinate product, where `vals[:, k]` are the values of instance `k`.
 function _coo_prod!(kernel, rows, cols, vals::AbstractMatrix, V::AbstractArray, AV::AbstractArray)
     V3, AV3 = _as_directions(V), _as_directions(AV)
     for k in axes(AV3, 3), j in axes(AV3, 2)

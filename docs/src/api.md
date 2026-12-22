@@ -23,9 +23,9 @@ L_k(x, y; σ_k) = σ_k f_k(x) + y^T c_k(x).
 | `G`, gradients | `nvar × nbatch` |
 | `C`, constraint values | `ncon × nbatch` |
 | `rows`, `cols` of the Jacobian | `nnzj`, shared by the instances |
-| `V`, Jacobian values | `nnzj × nbatch` |
+| `vals`, Jacobian values | `nnzj × nbatch` |
 | `rows`, `cols` of the Hessian | `nnzh`, shared by the instances, lower triangle |
-| `V`, Hessian values | `nnzh × nbatch` |
+| `vals`, Hessian values | `nnzh × nbatch` |
 
 `nvar`, `ncon`, `nnzj` and `nnzh` are per instance. Sizes are checked on entry, before allocating or
 evaluating, and a wrong size throws a `DimensionError`. Array arguments are typed by dimension, so a
@@ -58,14 +58,14 @@ The naming follows `NLPModels`:
 | Function | Functions |
 |---|---|
 | ``f(x)`` | [`obj`](@ref), [`obj!`](@ref) |
-| ``\nabla f(x)`` | [`grad`](@ref), `grad!` |
-| ``c(x)`` | [`cons`](@ref), `cons!` |
-| ``J(x)`` | [`jac_structure`](@ref), `jac_structure!`, [`jac_coord`](@ref), `jac_coord!`, [`jprod`](@ref), [`jprod!`](@ref), [`jtprod`](@ref), [`jtprod!`](@ref) |
-| ``σ \nabla^2 f(x)`` | [`hess_structure`](@ref), `hess_structure!`, [`hess_coord`](@ref), [`hess_coord!`](@ref), [`hprod`](@ref), [`hprod!`](@ref) |
-| ``\nabla^2 L(x, y; σ)`` | [`hess_structure`](@ref), `hess_structure!`, [`hess_coord`](@ref), `hess_coord!`, [`hprod`](@ref), [`hprod!`](@ref) |
+| ``\nabla f(x)`` | [`grad`](@ref), [`grad!`](@ref) |
+| ``c(x)`` | [`cons`](@ref), [`cons!`](@ref) |
+| ``J(x)`` | [`jac_structure`](@ref), [`jac_structure!`](@ref), [`jac_coord`](@ref), [`jac_coord!`](@ref), [`jprod`](@ref), [`jprod!`](@ref), [`jtprod`](@ref), [`jtprod!`](@ref) |
+| ``σ \nabla^2 f(x)`` | [`hess_structure`](@ref), [`hess_structure!`](@ref), [`hess_coord`](@ref), [`hess_coord!`](@ref), [`hprod`](@ref), [`hprod!`](@ref) |
+| ``\nabla^2 L(x, y; σ)`` | [`hess_structure`](@ref), [`hess_structure!`](@ref), [`hess_coord`](@ref), [`hess_coord!`](@ref), [`hprod`](@ref), [`hprod!`](@ref) |
 
 The objective Hessian functions are the Lagrangian Hessian functions without `Y`, evaluated with `Y = 0`.
-Functions without a link are implemented by the model, see [Implementing a model](@ref).
+The functions that a model implements are listed in [Implementing a model](@ref).
 
 ## Unconstrained problems
 
@@ -106,9 +106,9 @@ column per instance.
 | `grad!(nlp, X, G)` | `G`: `nvar × nbatch` |
 | `cons!(nlp, X, C)` | `C`: `ncon × nbatch` |
 | `jac_structure!(nlp, rows, cols)` | length `nnzj` |
-| `jac_coord!(nlp, X, V)` | `V`: `nnzj × nbatch` |
+| `jac_coord!(nlp, X, vals)` | `vals`: `nnzj × nbatch` |
 | `hess_structure!(nlp, rows, cols)` | length `nnzh` |
-| `hess_coord!(nlp, X, Y, σ, V)` | `Y`: `ncon × nbatch`, `σ`: `nbatch`, `V`: `nnzh × nbatch` |
+| `hess_coord!(nlp, X, Y, σ, vals)` | `Y`: `ncon × nbatch`, `σ`: `nbatch`, `vals`: `nnzh × nbatch` |
 
 These are the functions of `NLPModels` (≥ 0.21.12), so a model extends `NLPModels.obj!`, `NLPModels.grad!`
 and the others. The allocating functions, the objective Hessian functions and the products follow from them.
@@ -164,11 +164,11 @@ function NLPModels.jac_structure!(nlp::ExampleModel, rows::AbstractVector{T}, co
     copyto!(cols, [1, 2])
     return rows, cols
 end
-function NLPModels.jac_coord!(nlp::ExampleModel, X::AbstractMatrix, V::AbstractMatrix)
+function NLPModels.jac_coord!(nlp::ExampleModel, X::AbstractMatrix, vals::AbstractMatrix)
     increment!(nlp, :neval_jac)
-    V[1, :] .= X[2, :]
-    V[2, :] .= X[1, :]
-    return V
+    vals[1, :] .= X[2, :]
+    vals[2, :] .= X[1, :]
+    return vals
 end
 function NLPModels.hess_structure!(nlp::ExampleModel, rows::AbstractVector{T}, cols::AbstractVector{T}) where {T}
     copyto!(rows, [1, 2, 2])
@@ -176,13 +176,13 @@ function NLPModels.hess_structure!(nlp::ExampleModel, rows::AbstractVector{T}, c
     return rows, cols
 end
 function NLPModels.hess_coord!(
-        nlp::ExampleModel, X::AbstractMatrix, Y::AbstractMatrix, σ::AbstractVector, V::AbstractMatrix,
+        nlp::ExampleModel, X::AbstractMatrix, Y::AbstractMatrix, σ::AbstractVector, vals::AbstractMatrix,
     )
     increment!(nlp, :neval_hess)
-    V[1, :] .= 2 .* σ
-    V[2, :] .= Y[1, :]
-    V[3, :] .= 2 .* σ
-    return V
+    vals[1, :] .= 2 .* σ
+    vals[2, :] .= Y[1, :]
+    vals[3, :] .= 2 .* σ
+    return vals
 end
 
 nlp = ExampleModel([1.0 2.0 3.0; 0.5 1.0 1.5])
